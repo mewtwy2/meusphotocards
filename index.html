@@ -141,7 +141,7 @@ main{max-width:1500px}
     <p id="wAviso" aria-live="polite">Toque numa foto para marcar como encontrada.</p>
   </section>
   <section data-p="caminho"><h2>A caminho</h2><p>Marque "Chegou" quando o item estiver com você.</p><div class="pedidos" id="caminho"></div></section>
-  <section class="painel" data-p="editor"><h2>Área do desenvolvedor</h2><p>As mudanças ficam salvas só neste navegador. Para editar um card, use o botão Editar nele.</p><div id="campos"></div><p id="aviso" aria-live="polite"></p><button class="cheio" id="baixar">Baixar site para o GitHub</button> <button id="restaurar">Restaurar textos, cores e imagens</button></section>
+  <section class="painel" data-p="editor"><h2>Área do desenvolvedor</h2><p>As mudanças ficam salvas neste navegador. Para usar em outro aparelho, baixe a cópia portátil e transfira o arquivo.</p><div id="campos"></div><p id="aviso" aria-live="polite"></p><button class="cheio" id="baixar">Salvar cópia para outro dispositivo</button></section>
 </main>
 </div>
 <dialog id="escolha"><h2>Escolher card</h2><input id="eBusca" type="search" placeholder="Buscar membro ou álbum" aria-label="Buscar card"><div class="linha" id="eAcoes"></div><div id="eLista"></div><button id="eFechar">Fechar</button></dialog>
@@ -179,7 +179,7 @@ try{embutido=JSON.parse(document.getElementById('dados').textContent)}catch(e){}
 const ler=k=>{try{const salvo=localStorage.getItem(k);if(salvo!==null)return salvo}catch(e){}return embutido&&embutido[k]!==undefined?JSON.stringify(embutido[k]):null};
 const $=id=>document.getElementById(id);
 const campos={categoria:'Todas as categorias',grupo:'Todos os grupos',album:'Todos os álbuns',membro:'Todos os membros',tag:'Todas as tags',status:'Tenho e quero'};
-let cards,editando=null,pagina='inicio';const sel={};
+let cards,editando=null,pagina='inicio',idolSelecionado='';const sel={};const chaveIdol=c=>(c.membro||'').trim().toLocaleLowerCase('pt-BR')||'sem-nome-'+c.id;
 try{cards=JSON.parse(ler('cards'))}catch(e){}
 if(!Array.isArray(cards))cards=[['Membro A','Grupo Aurora','Primavera','fansign','Tenho','🌸'],['Membro B','Grupo Aurora','Primavera','pré-venda','Quero','🌷'],['Membro C','Grupo Aurora','Luar','fansign','Tenho','🌙'],['Membro D','Grupo Lótus','Orvalho','álbum','Tenho','🪷'],['Membro E','Grupo Lótus','Orvalho','pré-venda','Quero','🦋']].map((c,i)=>({id:i,membro:c[0],grupo:c[1],album:c[2],tag:c[3],status:c[4],icone:c[5]}));
 let banco=null,filaArmazenamento=Promise.resolve();
@@ -201,7 +201,7 @@ function mostrar(){
   $('pendentes').replaceChildren(...(quero.length?quero.slice(0,3).map(c=>el('p',`${c.membro}, ${c.album}`)):[el('p','Nenhum card desejado por enquanto.')]));
   $('numeros').replaceChildren(...[[cards.length,'Cards salvos'],[tenho,'Na coleção'],[quero.length,'Desejados'],[favs,'Favoritos']].map(([n,t])=>{const d=el('div');d.append(el('b',String(n).padStart(2,'0')),el('span',t));return d}));
   const q=$('busca').value.toLowerCase();
-  const lista=cards.filter(c=>(pagina!=='favoritos'||c.fav)&&(pagina!=='desejos'||c.status==='Quero')&&Object.keys(campos).every(k=>!sel[k]||c[k]===sel[k])&&[c.membro,c.grupo,c.album,c.tag].join(' ').toLowerCase().includes(q));
+  const lista=cards.filter(c=>(pagina!=='favoritos'||c.fav)&&(pagina!=='desejos'||c.status==='Quero')&&(pagina!=='colecao'||!idolSelecionado||chaveIdol(c)===idolSelecionado)&&Object.keys(campos).every(k=>!sel[k]||c[k]===sel[k])&&[c.membro,c.grupo,c.album,c.tag].join(' ').toLowerCase().includes(q));
   $('total').textContent=`Mostrando ${lista.length} de ${cards.length} cards`;
   $('grade').className='pedidos';
   $('grade').replaceChildren(...lista.map(c=>{
@@ -220,7 +220,7 @@ $('form').onsubmit=async e=>{
 };
 $('busca').oninput=mostrar;
 $('so').onclick=()=>{location.hash='favoritos'};
-$('limpar').onclick=()=>{for(const k in sel)delete sel[k];$('busca').value='';montar()};
+$('limpar').onclick=()=>{idolSelecionado='';for(const k in sel)delete sel[k];$('busca').value='';montar()};
 const padrao={site:'🌷 Jardim de Cards',titulo:'Sua coleção florescendo',texto:'Guarde seus photocards, organize por álbum e encontre os favoritos num instante.',botao:'Adicionar card',inicio:'Início',colecao:'Coleção',favoritos:'Favoritos',desejos:'Lista de desejos',wishlist:'Wishlist',caminho:'A caminho',pedidos:'Pedidos',collections:'Collections',binders:'Meus binders',sobreN:'Sobre',sobre:'Escreva aqui sobre você e sua coleção.',nome:'colecionadora',avatar:'',pink:'#ffc9e1',rose:'#f184b3',bg:'#fff7fb'};
 const nomes={nome:'Seu nome',avatar:'Sua foto de perfil',site:'Nome do site',titulo:'Título principal',texto:'Texto principal',botao:'Texto do botão principal',inicio:'Menu: início',colecao:'Menu: coleção',favoritos:'Menu: favoritos',desejos:'Menu: desejos',pedidos:'Menu: pedidos',collections:'Menu: collections',binders:'Menu: binders',caminho:'Menu: a caminho',pink:'Rosa claro',rose:'Rosa escuro',bg:'Cor do fundo'};
 let cfg={...padrao};try{Object.assign(cfg,JSON.parse(ler('cfg')))}catch(e){}
@@ -242,8 +242,6 @@ function editor(){
     else{if(['pink','rose','bg'].includes(k))i.type='color';i.value=cfg[k];i.oninput=()=>{cfg[k]=i.value;aplicar();gravar('cfg',cfg)}}
     l.append(i);return l}));
 }
-let certo=false;
-$('restaurar').onclick=()=>{if(!certo){certo=true;$('restaurar').textContent='Clique de novo para confirmar';return}certo=false;$('restaurar').textContent='Restaurar textos, cores e imagens';cfg={...padrao};gravar('cfg',cfg);aplicar();editor()};
 function rota(){
   const h=location.hash.slice(1);pagina=['inicio','colecao','favoritos','wishlist','pedidos','collections','binders','caminho','editor'].includes(h)?h:'inicio';
   document.querySelectorAll('[data-p]').forEach(s=>s.hidden=!s.dataset.p.split(' ').includes(pagina));
@@ -305,7 +303,7 @@ confirmar('bApagar',()=>{binders.splice(bi,1);if(!binders.length)binders=[novoBi
 let fotos={};try{fotos=JSON.parse(ler('idols'))||{}}catch(e){}
 cards.forEach(c=>{if(c.status==='Troca')c.status='Tenho'});
 function colecoes(){
-  const chave=c=>(c.membro||'').trim().toLocaleLowerCase('pt-BR')||'sem-nome-'+c.id;
+  const chave=chaveIdol;
   const ordem=[...new Set(cards.map(chave))].map(k=>({k,tem:cards.filter(c=>chave(c)===k&&(c.categoria||'Photocard')==='Photocard'&&c.status!=='Quero').length})).sort((a,b)=>b.tem-a.tem||a.k.localeCompare(b.k,'pt-BR')).map(x=>x.k);
   $('idols').replaceChildren(...ordem.map(k=>{
     const itens=cards.filter(c=>chave(c)===k),membro=itens.length?itens[0].membro:k,grupos=[...new Set(itens.map(c=>c.grupo).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')).join(', '),dele=itens.filter(c=>(c.categoria||'Photocard')==='Photocard'),tem=dele.filter(c=>c.status!=='Quero').length;
@@ -314,8 +312,8 @@ function colecoes(){
     if(imagem)f.style.backgroundImage="url("+JSON.stringify(imagem)+")";
     i.type='file';i.accept='image/*';
     i.onchange=async()=>{if(!i.files[0])return;try{fotos[k]=await reduzir(i.files[0]);colecoes()}catch(e){$('iAviso').textContent='Não consegui abrir essa imagem. Tente JPG ou PNG.';return}try{await gravar('idols',fotos);$('iAviso').textContent='Foto salva.'}catch(e){$('iAviso').textContent='Não foi possível salvar a foto neste dispositivo.'}};
-    l.append(i);
-    a.append(f,el('b',membro),el('small',grupos),el('strong',`${tem} ${tem===1?'card':'cards'}`),el('small',`${dele.length-tem} na lista de desejos`),l);return a}));
+    l.append(i);const verColecao=el('button','Ver coleção');verColecao.type='button';verColecao.onclick=()=>{for(const chave in sel)delete sel[chave];$('busca').value='';idolSelecionado=k;location.hash='colecao';montar()};
+    a.append(f,el('b',membro),el('small',grupos),el('strong',`${tem} ${tem===1?'card':'cards'}`),el('small',`${dele.length-tem} na lista de desejos`),verColecao,l);return a}));
 }
 const CAMPOS=['titulo','gom','origem','local','repasse','membro','grupo','album','tag','status','preco','enfeite','categoria','ceg','loja','etapa','rastreio','pgItem','pzItem','inter','pgInter','pzInter','nac','pgNac','pzNac'];
 let ver=false;

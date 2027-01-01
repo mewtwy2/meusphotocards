@@ -69,7 +69,7 @@ details summary{cursor:pointer;font-weight:700}
 .mural button{position:relative;aspect-ratio:55/85;border-radius:6px;padding:0;background:var(--blush) center/cover}
 .mural button.achado::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;background:#fff9;font-size:30px;color:var(--menta)}
 .vazio{grid-column:1/-1;text-align:center;padding:30px;border:2px dashed var(--pink);border-radius:24px}
-dialog{border:0;border-radius:28px;padding:22px;width:min(400px,92vw);color:var(--ink)}dialog::backdrop{background:#7a2f5555}dialog form,.mais,#eLista{display:grid;gap:8px}#eLista{max-height:45vh;overflow:auto;margin:10px 0}
+dialog{border:0;border-radius:28px;padding:22px;width:min(400px,92vw);color:var(--ink)}dialog::backdrop{background:#7a2f5555}dialog form,.mais,#eLista{display:grid;gap:8px}#eLista{max-height:45vh;overflow:auto;margin:10px 0}#eLista .escolhaCard{display:flex;align-items:center;gap:10px;width:100%;padding:6px 10px;border-radius:14px;text-align:left}.eThumb{width:42px;height:56px;flex:none;border-radius:9px;background:var(--pink) center/cover;display:grid;place-items:center;font-size:20px}.eTexto{display:grid;min-width:0}.eTexto small{opacity:.75;overflow-wrap:anywhere}
 @media(max-width:900px){.hero{grid-template-columns:130px minmax(0,1fr);padding-right:16px}.lado{display:none}.dupla{grid-template-columns:1fr}}
 @media(max-width:700px){.corpo{display:block}aside{position:static;height:auto;padding:10px}nav{flex-direction:row;overflow-x:auto}.perfil{display:none}.hero{grid-template-columns:1fr;padding:0 16px}.mascoteWrap{min-height:0;justify-self:center}.mascote{width:min(190px,60vw);max-height:280px}}
 @media(max-width:480px){.topo{grid-template-columns:40% minmax(0,1fr);gap:8px}}
@@ -286,7 +286,7 @@ function escolher(){
     botao('Mover',()=>{origem=alvo;fim();$('bAviso').textContent='Toque no bolso de destino.'}),
     botao('Tirar do bolso',()=>{b.slots[alvo]=null;fim()})]:[]));
   const lista=cards.filter(c=>`${c.membro} ${c.album} ${c.grupo}`.toLowerCase().includes(q));
-  $('eLista').replaceChildren(...lista.map(c=>botao(`${c.membro}, ${c.album} (${c.status})`,()=>{b.slots[alvo]=c.id;fim()})));
+$('eLista').replaceChildren(...lista.map(c=>{const item=botao('',()=>{b.slots[alvo]=c.id;fim()});item.type='button';item.className='escolhaCard';item.setAttribute('aria-label',c.membro+', '+c.album+', '+c.status);const foto=el('span',c.foto?'':c.icone||'🌸','eThumb');if(c.foto)foto.style.backgroundImage='url('+JSON.stringify(c.foto)+')';const texto=el('span','','eTexto');texto.append(el('strong',c.membro),el('small',c.album+' · '+c.status));item.append(foto,texto);return item}));
   if(!lista.length)$('eLista').append(el('p','Nenhum card encontrado. Cadastre em Coleção.'));
 }
 $('bAnt').onclick=()=>{aberta--;desenhar()};$('bProx').onclick=()=>{aberta++;desenhar()};

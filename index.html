@@ -306,7 +306,8 @@ let fotos={};try{fotos=JSON.parse(ler('idols'))||{}}catch(e){}
 cards.forEach(c=>{if(c.status==='Troca')c.status='Tenho'});
 function colecoes(){
   const chave=c=>JSON.stringify([c.membro,c.grupo]);
-  $('idols').replaceChildren(...[...new Set(cards.map(chave))].sort().map(k=>{
+  const ordem=[...new Set(cards.map(chave))].map(k=>({k,tem:cards.filter(c=>chave(c)===k&&(c.categoria||'Photocard')==='Photocard'&&c.status!=='Quero').length})).sort((a,b)=>b.tem-a.tem||a.k.localeCompare(b.k,'pt-BR')).map(x=>x.k);
+  $('idols').replaceChildren(...ordem.map(k=>{
     const [membro,grupo]=JSON.parse(k),dele=cards.filter(c=>chave(c)===k&&(c.categoria||'Photocard')==='Photocard'),tem=dele.filter(c=>c.status!=='Quero').length;
     const a=el('article','','idol'),f=el('div',fotos[k]?'':'🌸','avatarIdol'),l=el('label','Foto de perfil','troca'),i=el('input');
     if(fotos[k])f.style.backgroundImage=`url("${fotos[k]}")`;
